@@ -114,6 +114,7 @@ Categorized, and sorted alphabetically
 
 = Consent Management Providers =
 - [Abconsent Sirdata CMP](https://wordpress.org/plugins/sirdata-cmp/).
+- [Arqam360 Cookie Consent Banner](https://wordpress.org/plugins/arqam360-consent-privacy-pdplgdpr/).
 - [Beautiful Cookie Consent Banner](https://wordpress.org/plugins/beautiful-and-responsive-cookie-consent/).
 - [Clickio Consent](https://wordpress.org/plugins/clickio-consent/)
 - [Cookie Consent CMP](https://github.com/szepeviktor/cookie-consent-cmp-for-wordpress).
@@ -129,16 +130,19 @@ Categorized, and sorted alphabetically
 - [GDPR Cookie Compliance](https://wordpress.org/plugins/gdpr-cookie-compliance/).
 - [GDPR Cookie Consent Plugin - CCPA Ready](https://www.webtoffee.com/product/gdpr-cookie-consent/).
 - [GetTerms](https://getterms.io/consent-manager/).
+- [HandL UTM Grabber](https://wordpress.org/plugins/handl-utm-grabber/).
 - [iubenda | All-in-one Compliance](https://wordpress.org/plugins/iubenda-cookie-law-solution/).
 - [Lawwwing](https://wordpress.org/plugins/ibamu/).
 - [Pressidium Cookie Consent](https://wordpress.org/plugins/pressidium-cookie-consent/).
 - [TrustArc Cookie Consent Manager](https://wordpress.org/plugins/trustarc-cookie-consent-manager/)
+- [WeePie Cookie Allow](https://weepie-plugins.com/)
 
 = Consent Requiring Plugins =
 - [AddToAny](https://wordpress.org/plugins/add-to-any/).
 - [AFL UTM Tracker Plugin](https://www.appfromlab.com/product/woocommerce-utm-tracker-plugin/).
 - [Burst Statistics](https://wordpress.org/plugins/burst-statistics/).
 - [Google Site Kit](https://wordpress.org/plugins/google-site-kit/).
+- [HandL UTM Grabber](https://wordpress.org/plugins/handl-utm-grabber/).
 - [Pixel Manager for WooCommerce](https://wordpress.org/plugins/woocommerce-google-adwords-conversion-tracking-tag/).
 - [Woo](https://wordpress.org/plugins/woocommerce/).
 - [WP Statistics](https://wordpress.org/plugins/wp-statistics/).
