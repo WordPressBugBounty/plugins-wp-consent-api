@@ -4,9 +4,9 @@ Tags: consent, privacy, cookies, api, compliance
 Requires at least: 5.0
 License: GPL2
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.1.0
+Stable tag: 2.1.1
 
 Simple Consent API to read and register the current consent category.
 
@@ -114,10 +114,10 @@ Categorized, and sorted alphabetically
 
 = Consent Management Providers =
 - [Abconsent Sirdata CMP](https://wordpress.org/plugins/sirdata-cmp/).
-- [Arqam360 Cookie Consent Banner](https://wordpress.org/plugins/arqam360-consent-privacy-pdplgdpr/).
 - [Beautiful Cookie Consent Banner](https://wordpress.org/plugins/beautiful-and-responsive-cookie-consent/).
 - [Clickio Consent](https://wordpress.org/plugins/clickio-consent/)
 - [Cookie Consent CMP](https://github.com/szepeviktor/cookie-consent-cmp-for-wordpress).
+- [Cookie Rocks](https://cookierocks.com/docs/integrations/wp-consent-api/).
 - [Complianz GDPR/CCPA](https://wordpress.org/plugins/complianz-gdpr/).
 - [Consent Studio](https://consent.studio/).
 - [consentmanager](https://wordpress.org/plugins/consent-manager/).
@@ -125,24 +125,32 @@ Categorized, and sorted alphabetically
 - [Cookiebot](https://wordpress.org/plugins/cookiebot/).
 - [CookieFirst](https://wordpress.org/plugins/cookiefirst-gdpr-cookie-consent-banner/).
 - [CookieHub](https://wordpress.org/plugins/cookiehub/).
+- [CookiePilot](https://wordpress.org/plugins/cookiepilot/).
 - [CookieTractor](https://wordpress.org/plugins/cookietractor/).
 - [CookieYes – Cookie Banner for Cookie Consent](https://wordpress.org/plugins/cookie-law-info/).
+- [FrostBanner](https://wordpress.org/plugins/frostbanner/).
 - [GDPR Cookie Compliance](https://wordpress.org/plugins/gdpr-cookie-compliance/).
 - [GDPR Cookie Consent Plugin - CCPA Ready](https://www.webtoffee.com/product/gdpr-cookie-consent/).
 - [GetTerms](https://getterms.io/consent-manager/).
 - [HandL UTM Grabber](https://wordpress.org/plugins/handl-utm-grabber/).
 - [iubenda | All-in-one Compliance](https://wordpress.org/plugins/iubenda-cookie-law-solution/).
+- [KookiOk](https://wordpress.org/plugins/kookiok/).
+- [LandexHub Consent](https://wordpress.org/plugins/landexhub-consent/).
 - [Lawwwing](https://wordpress.org/plugins/ibamu/).
 - [Pressidium Cookie Consent](https://wordpress.org/plugins/pressidium-cookie-consent/).
 - [TrustArc Cookie Consent Manager](https://wordpress.org/plugins/trustarc-cookie-consent-manager/)
+- [Velo Consent](https://wordpress.org/plugins/velo-consent/).
 - [WeePie Cookie Allow](https://weepie-plugins.com/)
+- [WyConsent](https://wycan.fr/en/plugin/wyconsent-self-hosted-gdpr-law-25-cookie-consent-plugin/).
 
 = Consent Requiring Plugins =
 - [AddToAny](https://wordpress.org/plugins/add-to-any/).
 - [AFL UTM Tracker Plugin](https://www.appfromlab.com/product/woocommerce-utm-tracker-plugin/).
 - [Burst Statistics](https://wordpress.org/plugins/burst-statistics/).
+- [Dealroot](https://wordpress.org/plugins/dealroot/).
 - [Google Site Kit](https://wordpress.org/plugins/google-site-kit/).
 - [HandL UTM Grabber](https://wordpress.org/plugins/handl-utm-grabber/).
+- [Maps Marker Pro](https://www.mapsmarker.com/).
 - [Pixel Manager for WooCommerce](https://wordpress.org/plugins/woocommerce-google-adwords-conversion-tracking-tag/).
 - [Woo](https://wordpress.org/plugins/woocommerce/).
 - [WP Statistics](https://wordpress.org/plugins/wp-statistics/).
@@ -155,6 +163,19 @@ Below are the plugins used to set up the demo site:
 - [The example plugin](https://github.com/rlankhorst/consent-api-example-plugin)
 
 = javascript, consent management plugin =
+If your plugin sets the consent type server side with the "wp_get_consent_type" filter, the API passes it to the clientside, and nothing more is needed.
+
+If your plugin sets the consent type in javascript, for example after detecting the visitor's region, also enable the "wp_consent_api_waitfor_consent_hook" filter. Until the consent type is set, the API treats it as if there is no consent management plugin, and all consent categories return true. With this filter enabled, tracking plugins wait for the "wp_consent_type_defined" event instead.
+
+Set the consent type and dispatch the event on every page load, also for returning visitors who already made a choice.
+
+PHP:
+`
+//tell tracking plugins to wait until the consent type is set in javascript
+add_filter( 'wp_consent_api_waitfor_consent_hook', '__return_true' );
+`
+
+JavaScript:
 `
 //set consent type
 window.wp_consent_type = 'optin'
@@ -181,11 +202,20 @@ document.addEventListener("wp_listen_for_consent_change", function (e) {
 });
 
 //basic implementation of consent check:
-if (wp_has_consent('marketing')){
-  activateMarketing();
-  console.log("set marketing stuff now!");
+function checkConsent() {
+  if (wp_has_consent('marketing')){
+    activateMarketing();
+    console.log("set marketing stuff now!");
+  } else {
+    console.log("No marketing stuff please!");
+  }
+}
+
+//if the consent management plugin sets the consent type in javascript, wait until it is defined
+if (window.waitfor_consent_hook && typeof window.wp_consent_type === 'undefined') {
+  document.addEventListener('wp_consent_type_defined', checkConsent);
 } else {
-  console.log("No marketing stuff please!");
+  checkConsent();
 }
 `
 = PHP =
@@ -251,6 +281,11 @@ Preferences:
 Cookies or any other form of local storage that can not be seen as statistics, statistics-anonymous, marketing or functional, and where the technical storage or access is necessary for the legitimate purpose of storing preferences.
 
 == Changelog ==
+= 2.1.1 =
+Fix: on subdirectory multisite installs, consent given on one site was applied to every other site. The consent cookies of sites with their own path now use the prefix wp_consent_{blog_id}. A denial stored earlier is still respected. Visitors who accepted earlier count as not having consented on those sites until their consent management plugin passes on their choice again. To share consent across the network again, return 'wp_consent' from the wp_consent_cookie_prefix filter.
+
+Fix: a service choice stored by PHP was not read by the JavaScript functions.
+
 = 2.1.0 =
 Change: internally unused wp_set_cookie() function dropped in favor of upcoming WordPress core wp_set_cookie() function.
 

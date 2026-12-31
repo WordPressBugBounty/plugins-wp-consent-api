@@ -21,15 +21,12 @@ window.waitfor_consent_hook = consent_api.waitfor_consent_hook;
  */
 function wp_has_service_consent(service) {
 	//Check if it's in the consented services cookie
-	let consented_services_json = consent_api_get_cookie(consent_api.cookie_prefix + '_' + 'consented_services');
-	let consented_services;
-	try {
-		consented_services = JSON.parse(consented_services_json);
-	} catch (e) {
-		consented_services = {};
-	}
+	let consented_services = consent_api_get_consented_services(consent_api.cookie_prefix);
 
 	if ( !consented_services.hasOwnProperty( service ) ){
+		if ( consent_api_has_legacy_service_denial( service ) ) {
+			return false;
+		}
 		//default to the category
 		const category = wp_get_service_category(service);
 		return wp_has_consent( category );
@@ -43,16 +40,10 @@ function wp_has_service_consent(service) {
  */
 function wp_is_service_denied( service ) {
 	//Check if it's in the consented services cookie
-	let consented_services_json = consent_api_get_cookie(consent_api.cookie_prefix + '_' + 'consented_services');
-	let consented_services;
-	try {
-		consented_services = JSON.parse(consented_services_json);
-	} catch (e) {
-		consented_services = {};
-	}
+	let consented_services = consent_api_get_consented_services(consent_api.cookie_prefix);
 
 	if ( !consented_services.hasOwnProperty( service ) ){
-		return false;
+		return consent_api_has_legacy_service_denial( service );
 	} else {
 		return !consented_services[service];
 	}
@@ -64,13 +55,7 @@ function wp_is_service_denied( service ) {
  * @param {boolean} consented
  */
 function wp_set_service_consent( service, consented ){
-	let consented_services_json = consent_api_get_cookie(consent_api.cookie_prefix + '_' + 'consented_services');
-	let consented_services;
-	try {
-		consented_services = JSON.parse(consented_services_json);
-	} catch (e) {
-		consented_services = {};
-	}
+	let consented_services = consent_api_get_consented_services(consent_api.cookie_prefix);
 	consented_services[service] = consented;
 	consent_api_set_cookie(consent_api.cookie_prefix + '_consented_services', JSON.stringify(consented_services));
 
@@ -101,8 +86,9 @@ function wp_has_consent(category) {
         //if consent_type is not set, there's no consent management, we should return true to activate all cookies
         has_consent = true;
     } else if (consent_type.indexOf('optout') !== -1 && cookie_value === '') {
-        //if it's opt out and no cookie is set we should also return true
-		has_consent = true;
+        //if it's opt out and no cookie is set we should also return true,
+        //unless the visitor denied this category before the site got its own prefix
+		has_consent = !consent_api_has_legacy_denial(category);
     } else {
         //all other situations, return only true if value is allow
 		has_consent = (cookie_value === 'allow');
@@ -169,6 +155,59 @@ function consent_api_get_cookie(name) {
 
     //If we get to this point, that means the cookie wasn't found, we return an empty string.
     return "";
+}
+
+/**
+ * Retrieve the stored choices per service.
+ * PHP's setcookie() url-encodes the JSON, while consent_api_set_cookie() stores it as is, so both formats are read.
+ *
+ * @param {string} prefix The cookie prefix.
+ * @returns {Object} The choices, keyed by service name.
+ */
+function consent_api_get_consented_services(prefix) {
+	let value = consent_api_get_cookie(prefix + '_consented_services');
+	try {
+		//unencoded JSON starts with a bracket, so a leading % means the value was encoded by PHP, which writes a space as +
+		if ( value.charAt(0) === '%' ) {
+			value = decodeURIComponent(value.replace(/\+/g, ' '));
+		}
+		const services = JSON.parse(value);
+		return services && typeof services === 'object' ? services : {};
+	} catch (e) {
+		return {};
+	}
+}
+
+/**
+ * Check if a category was denied under the shared cookie prefix, used before this site got its own prefix.
+ * Only a denial is taken over: an 'allow' may have been given on another site.
+ *
+ * @param {string} category The consent category.
+ * @returns {boolean}
+ */
+function consent_api_has_legacy_denial(category) {
+	if ( !consent_api.legacy_cookie_prefix ) {
+		return false;
+	}
+	return consent_api_get_cookie(consent_api.legacy_cookie_prefix + '_' + category) === 'deny';
+}
+
+/**
+ * Check if a service was denied under the shared cookie prefix.
+ * A choice made on this site for the category of the service is newer, so it replaces the old denial.
+ *
+ * @param {string} service The service name.
+ * @returns {boolean}
+ */
+function consent_api_has_legacy_service_denial(service) {
+	if ( !consent_api.legacy_cookie_prefix ) {
+		return false;
+	}
+	if ( consent_api_get_cookie(consent_api.cookie_prefix + '_' + wp_get_service_category(service)) !== '' ) {
+		return false;
+	}
+	let services = consent_api_get_consented_services(consent_api.legacy_cookie_prefix);
+	return services.hasOwnProperty(service) && !services[service];
 }
 
 /**
